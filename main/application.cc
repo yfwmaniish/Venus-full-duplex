@@ -277,6 +277,18 @@ void Application::HandleNetworkConnectedEvent() {
             vTaskDelete(NULL);
         }, "activation", 4096 * 2, this, 2, &activation_task_handle_);
     }
+    
+    // FULL DUPLEX: Auto-open audio channel when network is ready
+    if (state == kDeviceStateIdle && protocol_ && !protocol_->IsAudioChannelOpened()) {
+        ESP_LOGI(TAG, "Auto-opening audio channel for full-duplex streaming");
+        Schedule([this]() {
+            if (!protocol_->OpenAudioChannel()) {
+                ESP_LOGE(TAG, "Failed to auto-open audio channel");
+            } else {
+                ESP_LOGI(TAG, "Audio channel opened successfully - full-duplex active");
+            }
+        });
+    }
 
     // Update the status bar immediately to show the network state
     auto display = Board::GetInstance().GetDisplay();
